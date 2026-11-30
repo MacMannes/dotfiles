@@ -15,12 +15,13 @@
 # ============================================================================
 BOOKMARKS=(
     "aws=AWS SSO|https://ns-sso.awsapps.com/start#/"
-    "repos=ADO - Git Repos|https://dev.azure.com/ns-topaas/NSAPP/_git"
-    "pipelines=ADO - Pipelines|https://dev.azure.com/ns-topaas/NSAPP/_build?definitionScope=%5CTeam%20Plannen"
-    "sprints=ADO - Sprints|https://dev.azure.com/ns-topaas/RCREIZ/_sprints/taskboard/DEVPLANNEN/RCREIZ"
-    "backlog=ADO - My Backlog Items|https://dev.azure.com/ns-topaas/RCREIZ/_queries/query/ef7147ea-624c-4436-a841-fbae6dbd2116/"
-    "kanban=ADO - My Kanban Board|https://dev.azure.com/ns-topaas/RCREIZ/_boards/board/t/DEVPLANNEN/Stories?System.IterationPath=%40currentIteration&System.AssignedTo=%40me"
-    "datadog=Datadog|https://app.datadoghq.eu/apm/home"
+    "ado-repos=ADO - Git Repos|https://dev.azure.com/ns-topaas/NSAPP/_git"
+    "ado-pipelines=ADO - Pipelines|https://dev.azure.com/ns-topaas/NSAPP/_build?definitionScope=%5CTeam%20Plannen"
+    "ado-sprints=ADO - Sprints|https://dev.azure.com/ns-topaas/RCREIZ/_sprints/taskboard/DEVPLANNEN/RCREIZ"
+    "ado-backlog=ADO - My Backlog Board|https://dev.azure.com/ns-topaas/RCREIZ/_queries/query/ef7147ea-624c-4436-a841-fbae6dbd2116/"
+    "ado-kanban=ADO - My Kanban Board|https://dev.azure.com/ns-topaas/RCREIZ/_boards/board/t/DEVPLANNEN/Stories?System.IterationPath=%40currentIteration&System.AssignedTo=%40me"
+    "dd=Datadog|https://app.datadoghq.eu/apm/home"
+    "dd-logs=Datadog Logs|https://app.datadoghq.eu/logs"
     "jira=JIRA|https://ns-topaas.atlassian.net/jira/software/c/projects/NSAPP/boards/550?quickFilter=10581"
     "confluence=Confluence|https://ns-topaas.atlassian.net/wiki/spaces/MLAB/pages/153026795/Backend+Applications+API+s"
     "outlook=Outlook|https://outlook.office.com/mail/"
@@ -36,7 +37,7 @@ BOOKMARKS=(
     "365=Apps - Microsoft 365|https://www.microsoft365.com/apps?auth=2"
     "slackmojis=Slackmojis|https://slackmojis.com/"
     "esbuild=esbuild Bundle Analyzer|https://esbuild.github.io/analyze/"
-    "copilot=GitHub Copilot Settings|https://github.com/settings/copilot/features"
+    "copilot=GitHub Copilot|https://github.com/settings/copilot/features"
     "sonarqube=SonarQube|https://sonarqube.ns.nl/"
     "treinscherm=Treinschermen|https://treinscherm.nl/"
 )
@@ -126,16 +127,61 @@ open_repo() {
     open_bookmark "$repo_name" "$url"
 }
 
+# Read the service name from config/generic.yaml (or cdk/config/generic.yaml) in the repo
+find_service() {
+    local root
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || return 1
+    local file
+    for file in "$root/config/generic.yaml" "$root/cdk/config/generic.yaml"; do
+        [[ -f "$file" ]] || continue
+        local service
+        service=$(sed -nE "s/^[[:space:]]*[Ss]ervice:[[:space:]]*['\"]?([^'\"#[:space:]]+).*/\1/p" "$file" | head -n1)
+        [[ -n "$service" ]] && {
+            echo "$service"
+            return 0
+        }
+    done
+    return 1
+}
+
+# In a repo with a service config, scope Datadog logs to that service in production
+resolve_dd_logs_url() {
+    local url="$1"
+    local service
+    service=$(find_service) || {
+        echo "$url"
+        return
+    }
+    printf '\033[90mfilter: service:%s env:production\033[0m\n' "$service" >&2
+    echo "$url?query=service%3A${service}%20env%3Aproduction"
+}
+
 # Resolve a bookmark URL; "pipelines" becomes a repo-specific search when inside an ADO repo
 resolve_url() {
     local key="$1"
     local url="$2"
-    [[ "$key" != "pipelines" ]] && { echo "$url"; return; }
+    [[ "$key" == "dd-logs" ]] && {
+        resolve_dd_logs_url "$url"
+        return
+    }
+    [[ "$key" != "pipelines" ]] && {
+        echo "$url"
+        return
+    }
 
     local root remote repo_url
-    root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "$url"; return; }
-    remote=$(git remote get-url origin 2>/dev/null) || { echo "$url"; return; }
-    repo_url=$(remote_to_url "$remote") || { echo "$url"; return; }
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+        echo "$url"
+        return
+    }
+    remote=$(git remote get-url origin 2>/dev/null) || {
+        echo "$url"
+        return
+    }
+    repo_url=$(remote_to_url "$remote") || {
+        echo "$url"
+        return
+    }
 
     if [[ "$repo_url" =~ ^(https://dev\.azure\.com/[^/]+/[^/]+)/_git/ ]]; then
         echo "${BASH_REMATCH[1]}/_build?pipelineNameFilter=$(basename "$root")"
@@ -195,6 +241,7 @@ if [[ "$1" == "--help" ]] || [[ "$1" == "-h" ]]; then
     echo "  b            Interactive fzf picker"
     echo "  b repo       Open current git repo (GitHub / Azure DevOps) in Safari"
     echo "  b pipelines  In an ADO repo: search pipelines by repo name; else default link"
+    echo "  b dd-logs    Datadog logs; in a repo with config/generic.yaml: service:<svc> env:production"
     echo "  b <key>      Open directly by exact key"
     echo "  b <query>    Fuzzy-filter fzf; auto-opens if single match"
     echo ""
