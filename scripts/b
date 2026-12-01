@@ -37,7 +37,7 @@ BOOKMARKS=(
     "365=Apps - Microsoft 365|https://www.microsoft365.com/apps?auth=2"
     "slackmojis=Slackmojis|https://slackmojis.com/"
     "esbuild=esbuild Bundle Analyzer|https://esbuild.github.io/analyze/"
-    "copilot=GitHub Copilot|https://github.com/settings/copilot/features"
+    "copilot=GitHub Copilot|https://nsg.ghe.com"
     "sonarqube=SonarQube|https://sonarqube.ns.nl/"
     "treinscherm=Treinschermen|https://treinscherm.nl/"
 )
