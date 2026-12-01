@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Usage: invoke-lambda [name-filter] [--profile|-p profile] [--payload|-e payload-json]
+# Lists Lambda functions containing [name-filter] (all if omitted), lets you pick one with fzf, and invokes it.
+# Profile defaults to $AWS_PROFILE. Region comes from the profile, falling back to eu-west-1.
+set -euo pipefail
+
+usage="Usage: invoke-lambda [name-filter] [--profile|-p profile] [--payload|-e payload]"
+filter=""
+profile="${AWS_PROFILE:-}"
+payload='{}'
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --profile|-p) profile="${2:?$usage}"; shift 2 ;;
+    --profile=*) profile="${1#*=}"; shift ;;
+    --payload|-e) payload="${2:?$usage}"; shift 2 ;;
+    --payload=*) payload="${1#*=}"; shift ;;
+    -*) echo "$usage" >&2; exit 1 ;;
+    *) filter="$1"; shift ;;
+  esac
+done
+
+[[ -z "$profile" ]] && { echo "No profile: pass --profile <profile> or set AWS_PROFILE" >&2; exit 1; }
+
+region="$(aws configure get region --profile "$profile" || true)"
+region="${region:-eu-west-1}"
+
+function_name="$(
+  aws lambda list-functions --profile "$profile" --region "$region" \
+    --query "Functions[?contains(FunctionName, \`$filter\`)].FunctionName" --output text \
+    | tr '\t' '\n' | sort | fzf --select-1 --exit-0 --prompt "lambda> "
+)"
+[[ -z "$function_name" ]] && { echo "No matching function" >&2; exit 1; }
+
+echo "Invoking $function_name ($profile, $region)" >&2
+output_file="$(mktemp)"
+aws lambda invoke \
+  --function-name "$function_name" \
+  --profile "$profile" --region "$region" \
+  --cli-binary-format raw-in-base64-out \
+  --payload "$payload" \
+  --log-type Tail \
+  --query 'LogResult' --output text "$output_file" | base64 -d
+
+echo "--- response ---" >&2
+cat "$output_file"
+echo
+rm -f "$output_file"
