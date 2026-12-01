@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "theme": "system",
   "defaultProvider": "github-copilot",
   "defaultModel": "claude-sonnet-5.5",
@@ -11,6 +11,6 @@
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@ghoseb/pi-askuserquestion\",\"scope\":\"user\"}": "1.0.1",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.70.0"
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.70.4"
   }
 }
