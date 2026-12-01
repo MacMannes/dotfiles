@@ -104,7 +104,7 @@ open_repo() {
     local root
     root=$(git rev-parse --show-toplevel 2>/dev/null)
     if [[ -z "$root" ]]; then
-        open_key "repos"
+        open_key "ado-repos"
         exit 0
     fi
 
@@ -164,7 +164,7 @@ resolve_url() {
         resolve_dd_logs_url "$url"
         return
     }
-    [[ "$key" != "pipelines" ]] && {
+    [[ "$key" != "ado-pipelines" ]] && {
         echo "$url"
         return
     }
@@ -240,7 +240,7 @@ if [[ "$1" == "--help" ]] || [[ "$1" == "-h" ]]; then
     echo ""
     echo "  b            Interactive fzf picker"
     echo "  b repo       Open current git repo (GitHub / Azure DevOps) in Safari"
-    echo "  b pipelines  In an ADO repo: search pipelines by repo name; else default link"
+    echo "  b ado-pipelines In an ADO repo: search pipelines by repo name; else default link"
     echo "  b dd-logs    Datadog logs; in a repo with config/generic.yaml: service:<svc> env:production"
     echo "  b <key>      Open directly by exact key"
     echo "  b <query>    Fuzzy-filter fzf; auto-opens if single match"
