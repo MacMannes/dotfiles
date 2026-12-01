@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Usage: command aws-sso [search]
+# Lists the SSO accounts (profiles) in ~/.aws/config, optionally used as the initial fzf query,
+# and lets you pick one with fzf.
+# A single account is selected without showing fzf. Logs in if the session has expired.
+# Prints the selected profile on stdout. Use the `aws-sso` zsh function to export it as AWS_PROFILE.
+set -euo pipefail
+
+config_file="${AWS_CONFIG_FILE:-$HOME/.aws/config}"
+search="${1:-}"
+
+list_accounts() {
+  awk '
+    function flush() { if (profile != "" && account != "") print profile "\t" account "\t" role }
+    /^\[/ { flush(); profile = ""; account = ""; role = "" }
+    /^\[profile / { profile = $0; sub(/^\[profile /, "", profile); sub(/\]$/, "", profile) }
+    /^sso_account_id/ { account = $3 }
+    /^sso_role_name/ { role = $3 }
+    END { flush() }
+  ' "$config_file" | sort | column -t -s $'\t'
+}
+
+selected="$(list_accounts | fzf --exact --query "$search" --select-1 --prompt "aws account> " | awk '{ print $1 }')"
+[[ -z "$selected" ]] && { echo "No account selected" >&2; exit 1; }
+
+if ! aws sts get-caller-identity --profile "$selected" > /dev/null 2>&1; then
+  aws sso login --profile "$selected" >&2
+fi
+
+echo "$selected"

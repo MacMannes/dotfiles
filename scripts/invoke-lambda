@@ -4,16 +4,19 @@
 # Profile defaults to $AWS_PROFILE. Region comes from the profile, falling back to eu-west-1.
 set -euo pipefail
 
-usage="Usage: invoke-lambda [name-filter] [--profile|-p profile] [--payload|-e payload]"
+usage="Usage: invoke-lambda [name-filter] [--profile|-p profile] [--payload|-e payload] [--viewer|-v fx|bat|cat]"
 filter=""
 profile="${AWS_PROFILE:-}"
 payload='{}'
+viewer="cat"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile|-p) profile="${2:?$usage}"; shift 2 ;;
     --profile=*) profile="${1#*=}"; shift ;;
     --payload|-e) payload="${2:?$usage}"; shift 2 ;;
     --payload=*) payload="${1#*=}"; shift ;;
+    --viewer|-v) viewer="${2:?$usage}"; shift 2 ;;
+    --viewer=*) viewer="${1#*=}"; shift ;;
     -*) echo "$usage" >&2; exit 1 ;;
     *) filter="$1"; shift ;;
   esac
@@ -26,8 +29,8 @@ region="${region:-eu-west-1}"
 
 function_name="$(
   aws lambda list-functions --profile "$profile" --region "$region" \
-    --query "Functions[?contains(FunctionName, \`$filter\`)].FunctionName" --output text \
-    | tr '\t' '\n' | sort | fzf --select-1 --exit-0 --prompt "lambda> "
+    --query "Functions[].FunctionName" --output text \
+    | tr '\t' '\n' | { grep -i -F -- "$filter" || true; } | sort | fzf --select-1 --exit-0 --prompt "lambda> "
 )"
 [[ -z "$function_name" ]] && { echo "No matching function" >&2; exit 1; }
 
@@ -42,6 +45,9 @@ aws lambda invoke \
   --query 'LogResult' --output text "$output_file" | base64 -d
 
 echo "--- response ---" >&2
-cat "$output_file"
-echo
+case "$viewer" in
+  fx) fx < "$output_file" ;;
+  bat) jq . "$output_file" | bat --language json --paging=never ;;
+  *) jq . "$output_file" ;;
+esac
 rm -f "$output_file"
