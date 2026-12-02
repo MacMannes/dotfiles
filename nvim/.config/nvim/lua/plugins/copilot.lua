@@ -2,6 +2,7 @@ return {
     {
         "zbirenbaum/copilot.lua",
         opts = {
+            auth_provider_url = "https://nsg.ghe.com",
             filetypes = {
                 conf = false,
                 dosini = false,
