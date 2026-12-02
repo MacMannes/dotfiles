@@ -6,8 +6,7 @@
   "packages": [
     "npm:pi-opencode-theme",
     "npm:pi-account-switcher",
-    "npm:@ghoseb/pi-askuserquestion",
-    "npm:@narumitw/pi-usage"
+    "npm:@ghoseb/pi-askuserquestion"
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@ghoseb/pi-askuserquestion\",\"scope\":\"user\"}": "1.0.1",
