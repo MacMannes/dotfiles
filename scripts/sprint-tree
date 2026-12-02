@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# List my open work items in the current sprint, tasks nested under their parent.
+# Usage: sprint-tree [--all]   (--all: all assignees instead of only me)
+set -euo pipefail
+
+ORG="${ADO_ORG:-https://dev.azure.com/ns-topaas}"
+PROJECT="${ADO_PROJECT:-RCREIZ}"
+TEAM="${ADO_TEAM:-DEVPLANNEN}"
+ASSIGNEE="AND [System.AssignedTo] = @Me"
+[[ "${1:-}" == "--all" ]] && ASSIGNEE=""
+
+SPRINT_PATH=$(az boards iteration team list --org "$ORG" --project "$PROJECT" \
+  --team "$TEAM" --timeframe current --query '[0].path' -o tsv)
+echo "Sprint: $SPRINT_PATH"
+
+WIQL="SELECT [System.Id] FROM workitems WHERE [System.IterationPath] = '${SPRINT_PATH//\\/\\\\}' ${ASSIGNEE} AND [System.State] NOT IN ('Closed','Done','Removed')"
+IDS=$(az boards query --org "$ORG" --project "$PROJECT" --wiql "$WIQL" --query '[].id' -o tsv)
+
+ROWS=$(for id in $IDS; do
+  az boards work-item show --org "$ORG" --id "$id" --expand relations -o json |
+    jq -r '[.id, (.fields["System.WorkItemType"]), (.fields["System.State"]), (.fields["System.Title"]),
+      ((.relations // [])[] | select(.rel=="System.LinkTypes.Hierarchy-Reverse") | .url | split("/") | last)] | @tsv' |
+    awk -F'\t' -v OFS='\t' 'NF==4{print $0,""; next} {print}'
+done)
+
+[[ -z "$ROWS" ]] && { echo "No open items."; exit 0; }
+
+# Columns: id, type, state, title, parent_id
+awk -F'\t' '
+  { id[NR]=$1; type[NR]=$2; state[NR]=$3; title[NR]=$4; parent[NR]=$5; known[$1]=NR }
+  END {
+    for (i=1;i<=NR;i++) if (!(parent[i] in known)) roots[++r]=i
+    for (k=1;k<=r;k++) {
+      i=roots[k]
+      printf "%s [%s] %s (%s)\n", id[i], type[i], title[i], state[i]
+      n=0; for (j=1;j<=NR;j++) if (parent[j]==id[i]) kids[++n]=j
+      for (m=1;m<=n;m++) {
+        j=kids[m]; branch=(m==n)?"└─":"├─"
+        printf "  %s %s [%s] %s (%s)\n", branch, id[j], type[j], title[j], state[j]
+      }
+      delete kids
+    }
+  }' <<<"$ROWS"
