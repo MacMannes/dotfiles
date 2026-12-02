@@ -67,3 +67,10 @@ float({
 	command = { scripts .. "open-project.sh" },
 	bounds = picker,
 })
+
+float({
+	name = "azb_float",
+	title = "Azure Boards",
+	keywords = "azb azure boards devops float",
+	command = { "env", "PATH=/opt/homebrew/bin:/usr/local/bin:" .. os.getenv("PATH") or "/usr/bin:/bin", os.getenv("HOME") .. "/dotfiles/scripts/azb" },
+})
