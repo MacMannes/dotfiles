@@ -24,3 +24,8 @@
 	helper = /usr/local/share/gcm-core/git-credential-manager
 [credential "https://dev.azure.com"]
 	useHttpPath = true
+[credential "azrepos:org/ns-topaas"]
+	azureAuthority = https://login.microsoftonline.com/64458159-0d9a-4d84-966f-1a13c0ac7a34
+	username = andre.mathlener@nslogin.nl
+[push]
+	autoSetupRemote = true
