@@ -17,9 +17,10 @@ name="${dir:t}"
 
 session=$(rex ls --json | jq -r --arg label "$name" '[.sessions[] | select(.label == $label)][0].session_id // empty')
 if [ -z "$session" ]; then
-    created=$(rex new "$name" -c "$dir" --json -- nvim)
+    created=$(rex new "$name" -c "$dir" --json)
     session=$(printf '%s' "$created" | jq -r '.session_id')
     editor=$(printf '%s' "$created" | jq -r '.initial_windows[0].block_ids[0]')
+    rex send -s "$session" -b "$editor" $'nvim\n'
     rex split -s "$session" -b "$editor" --split=right --ratio 33 --label pi --focus=false -c "$dir" -- pi >/dev/null
 fi
 
