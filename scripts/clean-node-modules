@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Interactively select node_modules directories under the current directory and remove them.
+# Usage: clean-node-modules [--dry-run]   (scans the current directory)
+# Keys: Space/Tab = toggle, Ctrl-A = select all, Ctrl-D = deselect all, Enter = confirm.
+set -euo pipefail
+
+command -v fzf >/dev/null || { echo "fzf is required (brew install fzf)." >&2; exit 1; }
+
+root="$PWD"
+dry_run=false
+[[ "${1:-}" == "--dry-run" ]] && dry_run=true
+
+# -prune: don't descend into node_modules, so nested ones are not listed separately.
+scan() {
+  find "$root" -type d -name node_modules -prune -print0 \
+    | xargs -0 du -sk \
+    | sort -rn \
+    | awk -F'\t' -v root="$root/" '{
+        path = $2; sub(root, "", path);
+        printf "%8.0f MB\t%s\n", $1 / 1024, path
+      }'
+}
+
+spin_while_running() {
+  local process_id=$1 frames='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏' index=0
+  while kill -0 "$process_id" 2>/dev/null; do
+    printf '\r%s Searching for node_modules...' "${frames:index++%${#frames}:1}" >&2
+    sleep 0.1
+  done
+  printf '\r\033[K' >&2
+}
+
+scan_output="$(mktemp)"
+trap 'rm -f "$scan_output"' EXIT
+scan > "$scan_output" &
+scan_process_id=$!
+spin_while_running "$scan_process_id"
+wait "$scan_process_id"
+listing="$(cat "$scan_output")"
+
+if [[ -z "$listing" ]]; then
+  echo "No node_modules directories found."
+  exit 0
+fi
+
+selection="$(
+  echo "$listing" | fzf --multi --delimiter=$'\t' --with-nth=1,2 \
+    --header="Space: toggle | Ctrl-A: all | Ctrl-D: none | Enter: confirm" \
+    --bind 'space:toggle+down,ctrl-a:select-all,ctrl-d:deselect-all' || true
+)"
+
+if [[ -z "$selection" ]]; then
+  echo "Nothing selected."
+  exit 0
+fi
+
+count=0
+while IFS=$'\t' read -r _ relative_path; do
+  $dry_run && echo "[dry run] Would remove $relative_path" || echo "Removing $relative_path"
+  $dry_run || rm -rf "${root:?}/$relative_path"
+  count=$((count + 1))
+done <<< "$selection"
+
+echo "Done: $count directories."
