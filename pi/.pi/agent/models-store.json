@@ -1877,9 +1877,9 @@
         }
       }
     ],
-    "lastModified": 1796304542000,
+    "lastModified": 1796909376000,
     "etag": "W/\"51a0a556ac251feca902e2da973ede50\"",
-    "checkedAt": 1796637648368
+    "checkedAt": 1796977990912
   },
   "amazon-bedrock": {
     "models": [
