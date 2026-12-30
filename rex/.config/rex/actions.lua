@@ -74,3 +74,11 @@ float({
 	keywords = "azb azure boards devops float",
 	command = { "env", "PATH=/opt/homebrew/bin:/usr/local/bin:" .. os.getenv("PATH") or "/usr/bin:/bin", os.getenv("HOME") .. "/dotfiles/scripts/azb" },
 })
+
+float({
+	name = "bookmarks_float",
+	title = "Bookmarks",
+	keywords = "b bookmarks browser safari float",
+	command = { "env", "B_POPUP=1", "PATH=/opt/homebrew/bin:/usr/local/bin:" .. os.getenv("PATH") or "/usr/bin:/bin", os.getenv("HOME") .. "/dotfiles/scripts/b" },
+	bounds = picker,
+})

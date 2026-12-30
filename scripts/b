@@ -210,6 +210,8 @@ build_list() {
 select_interactive() {
     local query="$1"
     local choice
+    local popup_opts=()
+    [[ -n "${B_POPUP:-}" ]] && popup_opts=(--height=100% --border=none)
     choice=$(build_list | fzf \
         --query "$query" \
         --header "󰖟  Open in Safari (type to search)" \
@@ -220,7 +222,8 @@ select_interactive() {
         --with-nth 1,2 \
         --nth 2 \
         --delimiter $'\t' \
-        --ansi)
+        --ansi \
+        "${popup_opts[@]}")
 
     [[ -z "$choice" ]] && exit 0
 

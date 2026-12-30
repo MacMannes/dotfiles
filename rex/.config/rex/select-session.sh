@@ -15,8 +15,13 @@ for client in $clients; do
             '.clients[] | select(.client_id == $c) | (.session_ids // []) | index($s)' >/dev/null && break
         sleep 0.1
     done
-    error=$(rex -C "$client" do session.select session_id="$1" 2>&1) ||
-        failures="$failures\n$client: $error"
+    error=$(rex -C "$client" do session.select session_id="$1" 2>&1) || {
+        # A timeout means the app is slow or unreachable; the switch may still land.
+        case "$error" in
+        *"did not answer within"*) ;;
+        *) failures="$failures\n$client: $error" ;;
+        esac
+    }
 done
 if [ -n "$failures" ]; then
     printf '\nCould not switch to "%s":%b\nPress Return to close.' "$2" "$failures"
