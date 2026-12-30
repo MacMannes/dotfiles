@@ -1,3 +1,10 @@
 editor: nvim
 pager: bat
 pager_json: fx
+
+keymap:
+  jump: f2
+
+focus:
+  on_startup: collection
+  on_request_open: query

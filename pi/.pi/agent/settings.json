@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.12.0",
   "theme": "system",
   "defaultProvider": "github-copilot",
   "defaultModel": "claude-sonnet-5.5",
@@ -11,6 +11,8 @@
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@ghoseb/pi-askuserquestion\",\"scope\":\"user\"}": "1.0.1",
-    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.71.0"
-  }
+    "{\"source\":\"npm:@narumitw/pi-usage\",\"scope\":\"user\"}": "0.72.0"
+  },
+  "radiusIntroShown": true,
+  "deviceId": "91766f5e-d5ef-4400-bdc8-860659b26ca3"
 }

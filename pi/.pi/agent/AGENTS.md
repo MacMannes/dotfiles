@@ -6,7 +6,6 @@
 
 - Hard-wrap prose in responses at 100 columns. Do not wrap code, code blocks, or file contents.
 - Be concise. Keep summaries short; don't narrate or show scripts/commands used for edits unless asked.
-- Edit files with the edit tool (or write for new files). Don't use python/sed/shell scripts to modify files.
 
 # Code design
 
